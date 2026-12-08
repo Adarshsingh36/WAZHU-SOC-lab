@@ -42,10 +42,6 @@ Response actions are simulation-only. The project does not execute endpoint isol
 
 Core alert ingestion, incident management, analyst assignment, channel transitions, and simulated response approval workflows have been implemented and tested.
 
-## Screenshots
-
-Screenshots of the dashboard and SOC workflows will be added here.
-
 ## Disclaimer
 
 This project is developed for educational and cybersecurity research purposes in a controlled lab environment.
