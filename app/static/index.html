@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python SOC Engine | Security Operations</title>
+<style>
+:root {
+  --bg: #0b1020;
+  --panel: #131b2e;
+  --panel2: #19243a;
+  --border: #283650;
+  --text: #e8eef8;
+  --muted: #91a0b8;
+  --cyan: #42d9e8;
+  --green: #43d9a3;
+  --yellow: #f4c75e;
+  --orange: #ff9c58;
+  --red: #ff647c;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, Segoe UI, Arial, sans-serif;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 4%;
+  border-bottom: 1px solid var(--border);
+  background: #0e1628;
+}
+.brand { font-size: 19px; font-weight: 700; letter-spacing: .4px; }
+.brand span { color: var(--cyan); }
+.header-right { color: var(--muted); font-size: 13px; }
+main { max-width: 1450px; margin: auto; padding: 28px 4%; }
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+h1 { margin: 0 0 6px; font-size: 25px; }
+.subtitle { color: var(--muted); font-size: 13px; }
+button, select, input, textarea {
+  font: inherit;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  padding: 10px 12px;
+  background: var(--panel2);
+  color: var(--text);
+}
+button { cursor: pointer; }
+button.primary {
+  background: var(--cyan);
+  color: #06131c;
+  border: none;
+  font-weight: 700;
+}
+button:hover { filter: brightness(1.12); }
+button:disabled { opacity: .5; cursor: wait; }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(130px, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.stat, .panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+}
+.stat { padding: 17px; }
+.stat-label { color: var(--muted); font-size: 12px; }
+.stat-value { font-size: 27px; font-weight: 700; margin-top: 9px; }
+.stat-value.cyan { color: var(--cyan); }
+.stat-value.red { color: var(--red); }
+.stat-value.orange { color: var(--orange); }
+.stat-value.yellow { color: var(--yellow); }
+.stat-value.green { color: var(--green); }
+.panel { padding: 18px; margin-bottom: 20px; }
+.panel-title {
+  font-weight: 700;
+  margin-bottom: 15px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+}
+.toolbar select { min-width: 145px; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; }
+th, td {
+  padding: 13px 11px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: 13px;
+}
+th { color: var(--muted); font-weight: 600; }
+tr.incident-row { cursor: pointer; }
+tr.incident-row:hover { background: var(--panel2); }
+.pill {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.CRITICAL { color: #ff9eae; background: #542333; }
+.HIGH { color: #ffb17e; background: #51331f; }
+.MEDIUM { color: #f4d47e; background: #4b4122; }
+.LOW { color: #80dfbd; background: #1c443a; }
+.OPEN { color: #ffb17e; background: #51331f; }
+.INVESTIGATING { color: #8edcf0; background: #1b4052; }
+.RESOLVED { color: #80dfbd; background: #1c443a; }
+.FALSE_POSITIVE { color: #b7b5c9; background: #38384c; }
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.detail-item {
+  background: var(--panel2);
+  padding: 12px;
+  border-radius: 7px;
+  min-width: 0;
+}
+.detail-item small { display: block; color: var(--muted); margin-bottom: 6px; }
+.detail-item div { overflow-wrap: anywhere; font-size: 13px; }
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #0b1221;
+  padding: 13px;
+  border-radius: 7px;
+  color: #b9d7e9;
+  font-size: 12px;
+  max-height: 280px;
+  overflow: auto;
+}
+.note-list { padding-left: 20px; color: var(--muted); }
+.note-list li { margin: 10px 0; }
+.note-list strong { color: var(--text); }
+textarea { width: 100%; min-height: 75px; resize: vertical; margin: 8px 0; }
+.message { color: var(--muted); font-size: 13px; margin-top: 12px; }
+.error { color: var(--red); }
+.empty { text-align: center; color: var(--muted); padding: 28px; }
+.section-label { color: var(--muted); font-size: 12px; margin: 18px 0 8px; }
+@media(max-width: 900px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+}
+@media(max-width: 560px) {
+  main { padding: 20px 4%; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .detail-grid { grid-template-columns: 1fr; }
+  header { align-items: flex-start; flex-direction: column; }
+}
+.channel-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.channel-tab {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 12px 17px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.channel-tab.active {
+  background: var(--panel2);
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span>◈</span> PYTHON SOC ENGINE</div>
+  <div class="header-right">Wazuh-integrated Security Operations Center</div>
+</header>
+
+<main>
+  <div class="heading">
+    <div>
+      <h1>Security Operations Dashboard</h1>
+      <div class="subtitle">Endpoint monitoring · Incident triage · Investigation</div>
+    </div>
+    <div class="toolbar">
+      <button onclick="loadDashboard()">↻ Refresh</button>
+      <button class="primary" id="ingestButton" onclick="runIngestion()">Run Wazuh Ingestion</button>
+    </div>
+  </div>
+  <nav class="channel-nav">
+    <button class="channel-tab active" data-channel="MAIN"
+      onclick="switchChannel('MAIN')">
+      Main Channel
+    </button>
+
+    <button class="channel-tab" data-channel="INVESTIGATION"
+      onclick="switchChannel('INVESTIGATION')">
+      Investigation Channel
+    </button>
+
+    <button class="channel-tab" data-channel="APPROVALS"
+      onclick="switchChannel('APPROVALS')">
+      Response Approval Queue
+    </button>
+
+    <button class="channel-tab" data-channel="CLOSED"
+      onclick="switchChannel('CLOSED')">
+      Closed Alerts
+    </button>
+  </nav>
+  <section class="stats">
+    <div class="stat"><div class="stat-label">TOTAL INCIDENTS</div><div class="stat-value cyan" id="total">—</div></div>
+    <div class="stat"><div class="stat-label">OPEN</div><div class="stat-value orange" id="open">—</div></div>
+    <div class="stat"><div class="stat-label">INVESTIGATING</div><div class="stat-value yellow" id="investigating">—</div></div>
+    <div class="stat"><div class="stat-label">HIGH / CRITICAL</div><div class="stat-value red" id="urgent">—</div></div>
+    <div class="stat"><div class="stat-label">RESOLVED</div><div class="stat-value green" id="resolved">—</div></div>
+  </section>
+
+  <section class="panel" id="incidentQueuePanel">
+    <div class="panel-title">
+      <span>Incident Queue</span>
+      <div class="toolbar">
+        <select id="statusFilter" onchange="loadIncidents()">
+          <option value="">All statuses</option>
+          <option>OPEN</option>
+          <option>INVESTIGATING</option>
+          <option>RESOLVED</option>
+          <option>FALSE_POSITIVE</option>
+        </select>
+        <select id="severityFilter" onchange="loadIncidents()">
+          <option value="">All severities</option>
+          <option>CRITICAL</option>
+          <option>HIGH</option>
+          <option>MEDIUM</option>
+          <option>LOW</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+           <tr>
+  <th>ID</th>
+  <th>INCIDENT</th>
+  <th>HOST</th>
+  <th>ASSIGNED TO</th>
+  <th>SEVERITY</th>
+  <th>RISK</th>
+  <th>STATUS</th>
+  <th>RULE</th>
+</tr>
+        </thead>
+        <tbody id="incidentRows">
+          <tr><td colspan="8" class="empty">Loading incidents...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="message" id="queueMessage"></div>
+<section class="panel" id="approvalQueuePanel" style="display:none">
+  <div class="panel-title">
+    <span>Pending Response Approvals</span>
+    <button onclick="loadApprovals()">↻ Refresh</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ACTION ID</th>
+          <th>INCIDENT</th>
+          <th>HOST</th>
+          <th>SEVERITY</th>
+          <th>PROPOSED ACTION</th>
+          <th>REQUESTED BY</th>
+          <th>DECISION</th>
+        </tr>
+      </thead>
+      <tbody id="approvalRows">
+        <tr>
+          <td colspan="7" class="empty">Loading approvals...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="message" id="approvalMessage"></div>
+</section>
+  </section>
+
+  <section class="panel" id="detailPanel">
+    <div class="panel-title">Incident Investigation <span class="subtitle" id="selectedId">Select an incident</span></div>
+    <div id="detailContent" class="empty">Select an incident from the queue to inspect its evidence and manage its investigation.</div>
+  </section>
+
+  <div class="message" id="globalMessage" role="status"></div>
+</main>
+
+<script>
+const API = "/api";
+let selectedIncidentId = null;
+let activeChannel = "MAIN";
+
+function switchChannel(channel) {
+  activeChannel = channel;
+  selectedIncidentId = null;
+
+  document.querySelectorAll(".channel-tab").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.channel === channel
+    );
+  });
+
+  const isApprovals = channel === "APPROVALS";
+
+  document.getElementById("incidentQueuePanel").style.display =
+    isApprovals ? "none" : "block";
+
+  document.getElementById("approvalQueuePanel").style.display =
+    isApprovals ? "block" : "none";
+
+  document.getElementById("detailPanel").style.display =
+    isApprovals ? "none" : "block";
+
+  document.getElementById("selectedId").textContent =
+    "Select an incident";
+
+  document.getElementById("detailContent").innerHTML =
+    '<div class="empty">Select an incident to inspect its details.</div>';
+
+  document.getElementById("queueMessage").textContent =
+    isApprovals ? "" : `Viewing ${channel} channel`;
+
+  if (isApprovals) {
+    loadApprovals();
+  } else {
+    loadIncidents();
+  }
+}
+
+function esc(value) {
+  return String(value ?? "—").replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  })[c]);
+}
+
+function pill(value) {
+  const safe = esc(value);
+  return `<span class="pill ${safe}">${safe.replaceAll("_", " ")}</span>`;
+}
+
+async function request(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+  });
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`HTTP ${response.status}: ${body}`);
+  }
+  return response.json();
+}
+async function loadApprovals() {
+  const rows = document.getElementById("approvalRows");
+  const message = document.getElementById("approvalMessage");
+
+  rows.innerHTML =
+    '<tr><td colspan="7" class="empty">Loading approvals...</td></tr>';
+
+  try {
+    const actions = await request(
+      `${API}/incidents/response-actions/pending`
+    );
+
+    if (!actions.length) {
+      rows.innerHTML =
+        '<tr><td colspan="7" class="empty">No pending approvals.</td></tr>';
+      message.textContent = "All response actions have been reviewed.";
+      return;
+    }
+
+    rows.innerHTML = actions.map(action => `
+      <tr>
+        <td>#${action.id}</td>
+        <td>
+          <a href="#" onclick="showIncident(${action.incident_id}); switchChannel('INVESTIGATION'); return false;">
+            #${action.incident_id} - ${esc(action.incident_title)}
+          </a>
+        </td>
+        <td>${esc(action.hostname)}</td>
+        <td>${pill(action.severity)}</td>
+        <td>
+          <strong>${esc(action.action_type)}</strong><br>
+          ${esc(action.description)}
+        </td>
+        <td>${esc(action.requested_by)}</td>
+        <td>
+          <div class="toolbar">
+            <button onclick="decideResponse(${action.incident_id},${action.id},'APPROVED')">
+              Approve
+            </button>
+            <button onclick="decideResponse(${action.incident_id},${action.id},'REJECTED')">
+              Reject
+            </button>
+          </div>
+        </td>
+      </tr>
+    `).join("");
+
+    message.textContent = `${actions.length} response action(s) awaiting approval.`;
+  } catch (error) {
+    rows.innerHTML =
+      `<tr><td colspan="7" class="empty error">${esc(error.message)}</td></tr>`;
+  }
+}
+
+async function loadStats() {
+  const stats = await request(`${API}/incidents/stats`);
+  document.getElementById("total").textContent = stats.total;
+  document.getElementById("open").textContent = stats.open;
+  document.getElementById("investigating").textContent = stats.investigating;
+  document.getElementById("urgent").textContent =
+    (stats.by_severity.HIGH || 0) + (stats.by_severity.CRITICAL || 0);
+  document.getElementById("resolved").textContent = stats.resolved;
+}
+
+async function loadIncidents() {
+  const status = document.getElementById("statusFilter").value;
+  const severity = document.getElementById("severityFilter").value;
+  const params = new URLSearchParams();
+
+  params.set("channel", activeChannel);
+
+  if (status) params.set("status", status);
+  if (severity) params.set("severity", severity);
+  const rows = document.getElementById("incidentRows");
+  rows.innerHTML = '<tr><td colspan="8" class="empty">Loading...</td></tr>';
+
+  try {
+    const incidents = await request(`${API}/incidents?${params}`);
+    if (!incidents.length) {
+      rows.innerHTML = '<tr><td colspan="8" class="empty">No incidents match these filters.</td></tr>';
+      return;
+    }
+
+    rows.innerHTML = incidents.map(item => `
+      <tr class="incident-row" onclick="showIncident(${item.id})">
+        <td>#${item.id}</td>
+        <td>${esc(item.title)}</td>
+        <td>${esc(item.hostname)}</td>
+        <td>${esc(item.assigned_to || "Unassigned")}</td>
+        <td>${pill(item.severity)}</td>
+        <td>${item.risk_score}/100</td>
+        <td>${pill(item.status)}</td>
+        <td>${esc(item.rule_id)}</td>
+      </tr>
+    `).join("");
+
+    if (selectedIncidentId && incidents.some(i => i.id === selectedIncidentId)) {
+      await showIncident(selectedIncidentId);
+    }
+  } catch (error) {
+    rows.innerHTML = `<tr><td colspan="8" class="empty error">${esc(error.message)}</td></tr>`;
+  }
+}
+
+async function showIncident(id) {
+  try {
+    const item = await request(`${API}/incidents/${id}`);
+    selectedIncidentId = id;
+    document.getElementById("selectedId").textContent = `INCIDENT #${id}`;
+
+    const notes = item.notes?.length
+      ? `<ul class="note-list">${item.notes.map(n =>
+          `<li><strong>${esc(n.analyst)}</strong> · ${esc(new Date(n.created_at).toLocaleString())}<br>${esc(n.note)}</li>`
+        ).join("")}</ul>`
+      : '<div class="message">No investigation notes yet.</div>';
+
+    document.getElementById("detailContent").innerHTML = `
+      <div class="detail-grid">
+        <div class="detail-item"><small>TITLE</small><div>${esc(item.title)}</div></div>
+        <div class="detail-item"><small>DESCRIPTION</small><div>${esc(item.description)}</div></div>
+        <div class="detail-item"><small>HOSTNAME</small><div>${esc(item.hostname)}</div></div>
+        <div class="detail-item"><small>AGENT ID</small><div>${esc(item.agent_id)}</div></div>
+        <div class="detail-item"><small>SEVERITY / RISK</small><div>${pill(item.severity)} ${item.risk_score}/100</div></div>
+        <div class="detail-item"><small>STATUS</small><div>${pill(item.status)}</div></div>
+        <div class="detail-item">
+  <small>ASSIGNED ANALYST</small>
+  <div>${esc(item.assigned_to || "Unassigned")}</div>
+</div>
+<div class="detail-item">
+  <small>CHANNEL</small>
+  <div>${esc(item.channel || "MAIN")}</div>
+</div>
+        <div class="detail-item"><small>WAZUH RULE</small><div>${esc(item.rule_id)}</div></div>
+        <div class="detail-item"><small>MITRE TECHNIQUES</small><div>${esc((item.mitre_ids || []).join(", ") || "Not mapped")}</div></div>
+      </div>
+
+      <div class="section-label">ANALYST ASSIGNMENT</div>
+<div class="toolbar">
+  <input
+    id="assignedAnalyst"
+    placeholder="Enter analyst name"
+    value="${esc(item.assigned_to || "")}"
+  >
+  <input
+    id="assignedBy"
+    placeholder="Assigned by"
+    value="Adarsh Singh"
+  >
+  <button onclick="assignIncident(${id})">Assign Analyst</button>
+</div>
+      <div class="section-label">UPDATE INVESTIGATION STATUS</div>
+      <div class="toolbar">
+        <select id="newStatus">
+          ${["OPEN","INVESTIGATING","RESOLVED","FALSE_POSITIVE"].map(s =>
+            `<option ${item.status === s ? "selected" : ""}>${s}</option>`
+          ).join("")}
+        </select>
+        <button onclick="updateStatus(${id})">Save Status</button>
+      </div>
+
+      <div class="section-label">INVESTIGATION NOTES</div>
+      ${notes}
+      <input id="analystName" placeholder="Analyst name" value="SOC Analyst" style="width:100%;margin-top:8px">
+      <textarea id="noteText" placeholder="Record investigation findings, evidence, and next steps..."></textarea>
+      <button onclick="addNote(${id})">Add Investigation Note</button>
+
+      <div class="section-label">RESPONSE MANAGEMENT</div>
+      <div class="detail-item">
+        <small>PROPOSE A RESPONSE ACTION</small>
+        <select id="responseType" style="width:100%;margin:8px 0">
+          <option value="ISOLATE_ENDPOINT">Isolate Endpoint (Simulation)</option>
+          <option value="BLOCK_IP">Block IP Address (Simulation)</option>
+          <option value="DISABLE_USER">Disable User (Simulation)</option>
+          <option value="COLLECT_EVIDENCE">Collect Evidence (Simulation)</option>
+        </select>
+        <textarea id="responseDescription" placeholder="Describe the proposed response action..."></textarea>
+        <input id="responseAnalyst" placeholder="Requesting analyst" value="SOC Analyst" style="width:100%;margin:5px 0 10px">
+        <button onclick="proposeResponse(${id})">Propose Response</button>
+      </div>
+
+      <div id="responseActions">
+        ${renderResponseActions(item.response_actions || [], id)}
+      </div>
+
+      <div class="section-label">ASSIGNMENT HISTORY</div>
+${renderAssignmentHistory(item.assignment_history || [])}
+
+<div class="section-label">INVESTIGATION TIMELINE</div>
+${renderStatusHistory(item.status_history || [])}
+
+      <div class="section-label">DETECTION FINDINGS</div>
+      <pre>${esc(JSON.stringify(item.findings, null, 2))}</pre>
+
+      <div class="section-label">RAW ALERT EVIDENCE</div>
+      <pre>${esc(JSON.stringify(item.evidence, null, 2))}</pre>
+    `;
+  } catch (error) {
+    document.getElementById("detailContent").innerHTML =
+      `<div class="error">${esc(error.message)}</div>`;
+  }
+}
+
+
+function renderResponseActions(actions, incidentId) {
+  if (!actions.length) {
+    return '<div class="message">No response actions proposed yet.</div>';
+  }
+
+  return actions.map(action => `
+    <div class="detail-item" style="margin-top:10px">
+      <div class="toolbar" style="justify-content:space-between">
+        <strong>${esc(action.action_type)}</strong>
+        ${pill(action.status)}
+      </div>
+      <p>${esc(action.description)}</p>
+      <div class="message">
+        Requested by: ${esc(action.requested_by)} ·
+        Decision by: ${esc(action.decision_by)}
+      </div>
+      ${action.status === "PENDING" ? `
+        <div class="toolbar" style="margin-top:10px">
+          <button onclick="decideResponse(${incidentId},${action.id},'APPROVED')">Approve</button>
+          <button onclick="decideResponse(${incidentId},${action.id},'REJECTED')">Reject</button>
+        </div>
+      ` : ""}
+      ${action.status === "APPROVED" ? `
+        <button class="primary" style="margin-top:10px"
+          onclick="simulateResponse(${incidentId},${action.id})">
+          Simulate Response
+        </button>
+      ` : ""}
+      ${action.result ? `
+        <div class="section-label">RESPONSE RESULT</div>
+        <pre>${esc(JSON.stringify(action.result, null, 2))}</pre>
+      ` : ""}
+    </div>
+  `).join("");
+}
+function renderAssignmentHistory(history) {
+  if (!history.length) {
+    return '<div class="message">No assignment history recorded.</div>';
+  }
+
+  return `<ul class="note-list">${history.map(entry => `
+    <li>
+      <strong>${esc(entry.previous_assignee || "Unassigned")}
+      → ${esc(entry.new_assignee || "Unassigned")}</strong><br>
+      Assigned by: ${esc(entry.assigned_by)} ·
+      ${esc(new Date(entry.created_at).toLocaleString())}
+    </li>
+  `).join("")}</ul>`;
+}
+
+function renderStatusHistory(history) {
+  if (!history.length) {
+    return '<div class="message">No status transitions recorded.</div>';
+  }
+
+  return `<ul class="note-list">${history.map(entry => `
+    <li>
+      <strong>${esc(entry.previous_status || "NEW")} → ${esc(entry.new_status)}</strong><br>
+      ${esc(entry.analyst)} · ${esc(new Date(entry.created_at).toLocaleString())}
+    </li>
+  `).join("")}</ul>`;
+}
+
+async function proposeResponse(id) {
+  try {
+    const action_type = document.getElementById("responseType").value;
+    const description = document.getElementById("responseDescription").value.trim();
+    const requested_by = document.getElementById("responseAnalyst").value.trim() || "SOC Analyst";
+
+    if (!description) {
+      throw new Error("Enter a description for the proposed response.");
+    }
+
+    await request(`${API}/incidents/${id}/response-actions`, {
+      method: "POST",
+      body: JSON.stringify({ action_type, description, requested_by })
+    });
+
+    document.getElementById("globalMessage").textContent = "Response action proposed. Analyst approval is required.";
+    if (activeChannel === "APPROVALS") {
+    await loadApprovals();
+} else {
+  await showIncident(id);
+}
+  } catch (error) {
+    document.getElementById("globalMessage").textContent = error.message;
+  }
+}
+
+async function decideResponse(id, actionId, decision) {
+  try {
+    const analyst = document.getElementById("responseAnalyst")?.value.trim() || "SOC Analyst";
+
+    await request(`${API}/incidents/${id}/response-actions/${actionId}/decision`, {
+      method: "PATCH",
+      body: JSON.stringify({ decision, analyst })
+    });
+
+    document.getElementById("globalMessage").textContent = `Response action ${decision.toLowerCase()}.`;
+    await showIncident(id);
+  } catch (error) {
+    document.getElementById("globalMessage").textContent = error.message;
+  }
+}
+
+async function simulateResponse(id, actionId) {
+  if (!confirm("Run a simulation only? No endpoint command will be executed.")) return;
+
+  try {
+    await request(`${API}/incidents/${id}/response-actions/${actionId}/simulate`, {
+      method: "POST"
+    });
+
+    document.getElementById("globalMessage").textContent =
+      "Response simulation completed. No endpoint was modified.";
+    await showIncident(id);
+  } catch (error) {
+    document.getElementById("globalMessage").textContent = error.message;
+  }
+}
+async function assignIncident(id) {
+  try {
+    const assigned_to =
+      document.getElementById("assignedAnalyst").value.trim();
+
+    const assigned_by =
+      document.getElementById("assignedBy").value.trim() || "SOC Analyst";
+
+    if (!assigned_to) {
+      throw new Error("Enter an analyst name before assigning.");
+    }
+
+    await request(`${API}/incidents/${id}/assignment`, {
+      method: "PATCH",
+      body: JSON.stringify({ assigned_to, assigned_by })
+    });
+
+    document.getElementById("globalMessage").textContent =
+      `Incident #${id} assigned to ${assigned_to}.`;
+
+    await showIncident(id);
+    await loadIncidents();
+  } catch (error) {
+    document.getElementById("globalMessage").textContent = error.message;
+  }
+}
+
+async function updateStatus(id) {
+  try {
+    const status = document.getElementById("newStatus").value;
+    await request(`${API}/incidents/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status })
+    });
+    document.getElementById("globalMessage").textContent = "Incident status updated.";
+    await loadDashboard();
+  } catch (error) {
+    document.getElementById("globalMessage").textContent = error.message;
+  }
+}
+
+async function addNote(id) {
+  try {
+    const analyst = document.getElementById("analystName").value.trim() || "SOC Analyst";
+    const note = document.getElementById("noteText").value.trim();
+    if (!note) {
+      document.getElementById("globalMessage").textContent = "Enter a note first.";
+      return;
+    }
+    await request(`${API}/incidents/${id}/notes`, {
+      method: "POST",
+      body: JSON.stringify({ analyst, note })
+    });
+    document.getElementById("globalMessage").textContent = "Investigation note saved.";
+    await showIncident(id);
+  } catch (error) {
+    document.getElementById("globalMessage").textContent = error.message;
+  }
+}
+
+async function runIngestion() {
+  const button = document.getElementById("ingestButton");
+  button.disabled = true;
+  button.textContent = "Ingesting...";
+  document.getElementById("globalMessage").textContent = "Fetching recent Wazuh alerts...";
+
+  try {
+    const result = await request(`${API}/ingestion/wazuh?limit=100&minimum_score=60`, {
+      method: "POST"
+    });
+    document.getElementById("globalMessage").textContent =
+      `Ingestion complete: ${result.incidents_created} created, ${result.alerts_skipped} skipped, ${result.errors.length} errors.`;
+    await loadDashboard();
+  } catch (error) {
+    document.getElementById("globalMessage").textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Run Wazuh Ingestion";
+  }
+}
+
+async function loadDashboard() {
+  try {
+    await loadStats();
+    await loadIncidents();
+  } catch (error) {
+    document.getElementById("globalMessage").textContent = error.message;
+  }
+}
+
+loadDashboard();
+</script>
+</body>
+</html>
